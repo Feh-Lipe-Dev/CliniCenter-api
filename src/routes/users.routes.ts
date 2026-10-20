@@ -6,7 +6,7 @@ const usersRoutes = Router()
 const userController = new UserController()
 
 usersRoutes.get('/me', authMiddleware, (req, res) =>
-    userController.mostrarPerfil(req, res)
+    userController.getProfile(req, res)
 )
 
 export { usersRoutes }

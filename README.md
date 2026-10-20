@@ -87,12 +87,12 @@ MedClinica-API/
     ├── controllers/           # Tratam requisição/resposta e delegam aos services
     ├── services/              # Regras de negócio e validações
     ├── repositories/          # Comunicação com o banco via TypeORM
-    ├── entities/              # Entidades (Usuario)
+    ├── entities/              # Entidades (User)
     ├── dtos/                  # Data Transfer Objects (validação de entrada)
-    ├── middlewares/           # authMiddleware, exigeRole (RBAC), errorHandler, notFound
+    ├── middlewares/           # authMiddleware, requireRole (RBAC), errorHandler, notFound
     ├── database/              # DataSource e migrations
-    ├── utils/                 # Funções auxiliares (bcrypt, jwt, validarDto)
-    └── types/                 # Tipos globais do Express (req.usuario)
+    ├── utils/                 # Funções auxiliares (bcrypt, jwt, validateDto)
+    └── types/                 # Tipos globais do Express (req.user)
 ```
 
 ## Endpoints
@@ -110,9 +110,9 @@ MedClinica-API/
 
 ```json
 {
-  "nome": "João Silva",
+  "name": "João Silva",
   "email": "joao@exemplo.com",
-  "senha": "senha123"
+  "password": "senha123"
 }
 ```
 
@@ -126,12 +126,12 @@ MedClinica-API/
 ```json
 {
   "email": "joao@exemplo.com",
-  "senha": "senha123"
+  "password": "senha123"
 }
 ```
 
 - **200** → `{ "token", "id", "role" }` — token JWT com identificador e perfil, com expiração definida em `JWT_EXPIRES_IN`.
-- **400** → validação. **401** → `Credenciais inválidas.`
+- **400** → validação. **401** → `Invalid credentials.`
 
 ### GET /users/me
 
@@ -143,7 +143,7 @@ MedClinica-API/
 
 `GET http://localhost:3000/admin/ping` — header `Authorization: Bearer <token>`
 
-- **200** → `{ "mensagem": "pong" }`. **401** → não autenticado. **403** → `Acesso negado.` (perfil sem permissão).
+- **200** → `{ "message": "pong" }`. **401** → não autenticado. **403** → `Access denied.` (perfil sem permissão).
 
 ## Perfis de acesso (RBAC)
 

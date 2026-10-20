@@ -17,9 +17,9 @@ export function errorHandler(
     _next: NextFunction
 ) {
     if (err instanceof ApiError) {
-        return res.status(err.statusCode).json({ erro: err.message })
+        return res.status(err.statusCode).json({ error: err.message })
     }
 
     console.error(err)
-    return res.status(500).json({ erro: 'Erro interno do servidor.' })
+    return res.status(500).json({ error: 'Internal server error.' })
 }

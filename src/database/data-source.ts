@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 import dotenv from 'dotenv'
 import { DataSource } from 'typeorm'
-import { Usuario } from '../entities/Usuario'
+import { User } from '../entities/User'
 import { CriarTabelaUsuarios } from './migrations/CriarTabelaUsuarios'
 
 dotenv.config()
@@ -20,5 +20,5 @@ export const AppDataSource = new DataSource({
     synchronize: false,
     migrations: [CriarTabelaUsuarios],
     logging: false,
-    entities: [Usuario]
+    entities: [User]
 })

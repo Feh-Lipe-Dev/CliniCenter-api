@@ -1,17 +1,17 @@
 import { Request, Response, NextFunction } from 'express'
-import { UsuarioRole } from '../entities/Usuario'
+import { UserRole } from '../entities/User'
 import { ApiError } from './errorHandler'
 
-export function exigeRole(...perfis: UsuarioRole[]) {
+export function requireRole(...roles: UserRole[]) {
     return (req: Request, res: Response, next: NextFunction) => {
-        const { role } = req.usuario ?? {}
+        const { role } = req.user ?? {}
 
         if (!role) {
-            throw new ApiError(401, 'Token não informado.')
+            throw new ApiError(401, 'Token not provided.')
         }
 
-        if (!perfis.includes(role)) {
-            throw new ApiError(403, 'Acesso negado.')
+        if (!roles.includes(role)) {
+            throw new ApiError(403, 'Access denied.')
         }
 
         next()
