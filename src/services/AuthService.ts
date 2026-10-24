@@ -22,7 +22,7 @@ export class AuthService {
         const existingEmail = await userRepository.findOneBy({ email: dto.email })
 
         if (existingEmail) {
-            throw new ApiError(409, 'Email already registered.')
+            throw new ApiError(409, 'Email já cadastrado.')
         }
 
         const passwordHash = await hashPassword(dto.password)
@@ -43,13 +43,13 @@ export class AuthService {
         const user = await userRepository.findOneBy({ email: dto.email })
 
         if (!user) {
-            throw new ApiError(401, 'Invalid credentials.')
+            throw new ApiError(401, 'Credenciais inválidas.')
         }
 
         const validPassword = await comparePassword(dto.password, user.password)
 
         if (!validPassword) {
-            throw new ApiError(401, 'Invalid credentials.')
+            throw new ApiError(401, 'Credenciais inválidas.')
         }
 
         return {
