@@ -11,7 +11,7 @@ export function requireRole(...roles: UserRole[]) {
         }
 
         if (!roles.includes(role)) {
-            throw new ApiError(403, 'Access denied.')
+            throw new ApiError(403, 'Accesso negado. Você não tem permissão para acessar este recurso.')
         }
 
         next()
