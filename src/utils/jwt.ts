@@ -1,25 +1,25 @@
 import jwt from 'jsonwebtoken'
-import { UsuarioRole } from '../entities/Usuario'
+import { UserRole } from '../entities/User'
 
 export interface TokenPayload {
     id: string
-    role: UsuarioRole
+    role: UserRole
 }
 
 const SECRET = process.env.JWT_SECRET
 const EXPIRES_IN = (process.env.JWT_EXPIRES_IN || '1d') as jwt.SignOptions['expiresIn']
 
-export function gerarToken(payload: TokenPayload): string {
+export function generateToken(payload: TokenPayload): string {
     if (!SECRET) {
-        throw new Error('JWT_SECRET não configurado.')
+        throw new Error('JWT_SECRET is not configured.')
     }
 
     return jwt.sign(payload, SECRET, { expiresIn: EXPIRES_IN })
 }
 
-export function verificarToken(token: string): TokenPayload {
+export function verifyToken(token: string): TokenPayload {
     if (!SECRET) {
-        throw new Error('JWT_SECRET não configurado.')
+        throw new Error('JWT_SECRET is not configured.')
     }
 
     return jwt.verify(token, SECRET) as TokenPayload

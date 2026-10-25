@@ -1,61 +1,61 @@
 import { LoginDTO } from '../dtos/LoginDTO'
-import { RegistrarUsuarioDTO } from '../dtos/RegistrarUsuarioDTO'
-import { Usuario, UsuarioRole } from '../entities/Usuario'
+import { RegisterUserDTO } from '../dtos/RegisterUserDTO'
+import { User, UserRole } from '../entities/User'
 import { ApiError } from '../middlewares/errorHandler'
-import { usuarioRepository } from '../repositories/UsuarioRepository'
-import { compararSenha, hashSenha } from '../utils/bcrypt'
-import { gerarToken } from '../utils/jwt'
-import { validarDto } from '../utils/validarDto'
+import { userRepository } from '../repositories/UserRepository'
+import { comparePassword, hashPassword } from '../utils/bcrypt'
+import { generateToken } from '../utils/jwt'
+import { validateDto } from '../utils/validateDto'
 
-type RegistrarUsuarioPayload = Record<string, unknown>
+type RegisterUserPayload = Record<string, unknown>
 
-export interface LoginResposta {
+export interface LoginResponse {
     token: string
     id: string
-    role: UsuarioRole
+    role: UserRole
 }
 
 export class AuthService {
-    async registrarUsuario(payload: RegistrarUsuarioPayload): Promise<Usuario> {
-        const dto = await validarDto(RegistrarUsuarioDTO, payload)
+    async registerUser(payload: RegisterUserPayload): Promise<User> {
+        const dto = await validateDto(RegisterUserDTO, payload)
 
-        const emailExistente = await usuarioRepository.findOneBy({ email: dto.email })
+        const existingEmail = await userRepository.findOneBy({ email: dto.email })
 
-        if (emailExistente) {
-            throw new ApiError(409, 'E-mail já cadastrado.')
+        if (existingEmail) {
+            throw new ApiError(409, 'Email já cadastrado.')
         }
 
-        const senhaHash = await hashSenha(dto.senha)
+        const passwordHash = await hashPassword(dto.password)
 
-        const usuario = usuarioRepository.create({
-            nome: dto.nome,
+        const user = userRepository.create({
+            name: dto.name,
             email: dto.email,
-            senha: senhaHash,
-            role: dto.role ?? UsuarioRole.ATENDENTE,
+            password: passwordHash,
+            role: dto.role ?? UserRole.ATENDENTE,
         })
 
-        return usuarioRepository.save(usuario)
+        return userRepository.save(user)
     }
 
-    async login(payload: RegistrarUsuarioPayload): Promise<LoginResposta> {
-        const dto = await validarDto(LoginDTO, payload)
+    async login(payload: RegisterUserPayload): Promise<LoginResponse> {
+        const dto = await validateDto(LoginDTO, payload)
 
-        const usuario = await usuarioRepository.findOneBy({ email: dto.email })
+        const user = await userRepository.findOneBy({ email: dto.email })
 
-        if (!usuario) {
+        if (!user) {
             throw new ApiError(401, 'Credenciais inválidas.')
         }
 
-        const senhaValida = await compararSenha(dto.senha, usuario.senha)
+        const validPassword = await comparePassword(dto.password, user.password)
 
-        if (!senhaValida) {
+        if (!validPassword) {
             throw new ApiError(401, 'Credenciais inválidas.')
         }
 
         return {
-            token: gerarToken({ id: usuario.id, role: usuario.role }),
-            id: usuario.id,
-            role: usuario.role,
+            token: generateToken({ id: user.id, role: user.role }),
+            id: user.id,
+            role: user.role,
         }
     }
 }

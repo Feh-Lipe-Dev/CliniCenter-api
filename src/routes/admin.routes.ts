@@ -1,8 +1,8 @@
 import { Router } from 'express'
 import { AdminController } from '../controllers/AdminController'
-import { UsuarioRole } from '../entities/Usuario'
+import { UserRole } from '../entities/User'
 import { authMiddleware } from '../middlewares/authMiddleware'
-import { exigeRole } from '../middlewares/roleMiddleware'
+import { requireRole } from '../middlewares/roleMiddleware'
 
 const adminRoutes = Router()
 const adminController = new AdminController()
@@ -10,7 +10,7 @@ const adminController = new AdminController()
 adminRoutes.get(
     '/ping',
     authMiddleware,
-    exigeRole(UsuarioRole.ADMIN),
+    requireRole(UserRole.ADMIN),
     (req, res) => adminController.ping(req, res)
 )
 

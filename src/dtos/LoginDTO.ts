@@ -6,5 +6,5 @@ export class LoginDTO {
     email!: string
 
     @IsNotEmpty({ message: 'senha é obrigatória.' })
-    senha!: string
+    password!: string
 }

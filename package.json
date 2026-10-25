@@ -1,13 +1,17 @@
 {
-  "name": "medclinic-api",
+  "name": "CliniCenter-api",
   "version": "1.0.0",
-  "description": "MedClinic API - Etapa 1: base de autenticação e autorização (Node.js + TypeScript + Express + TypeORM + PostgreSQL)",
+  "description": "CliniCenter Web - serviços de backend para o sistema de gestão de clínicas médicas e consultórios.",
   "main": "dist/server.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "typeorm": "ts-node ./node_modules/typeorm/cli.js"
+    "typeorm": "ts-node ./node_modules/typeorm/cli.js",
+    "migration:generate": "npm run typeorm -- migration:generate",
+    "migration:run": "npm run typeorm -- migration:run",
+    "migration:create": "typeorm-ts-node-commonjs migration:create",
+    "migration:revert": "npm run typeorm -- migration:revert"
   },
   "license": "ISC",
   "dependencies": {

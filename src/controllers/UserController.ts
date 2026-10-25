@@ -5,21 +5,21 @@ import { UserService } from '../services/UserService'
 const userService = new UserService()
 
 export class UserController {
-    async mostrarPerfil(req: Request, res: Response) {
-        const id = req.usuario?.id
+    async getProfile(req: Request, res: Response) {
+        const id = req.user?.id
 
         if (!id) {
-            throw new ApiError(401, 'Token não informado.')
+            throw new ApiError(401, 'Token not provided.')
         }
 
-        const usuario = await userService.mostrarPerfil(id)
+        const user = await userService.getProfile(id)
 
         return res.status(200).json({
-            id: usuario.id,
-            nome: usuario.nome,
-            email: usuario.email,
-            role: usuario.role,
-            criadoEm: usuario.criadoEm,
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            createdAt: user.createdAt,
         })
     }
 }

@@ -2,10 +2,10 @@ import bcrypt from 'bcryptjs'
 
 const SALT_ROUNDS = 10
 
-export async function hashSenha(senha: string): Promise<string> {
-    return bcrypt.hash(senha, SALT_ROUNDS)
+export async function hashPassword(password: string): Promise<string> {
+    return bcrypt.hash(password, SALT_ROUNDS)
 }
 
-export async function compararSenha(senha: string, hash: string): Promise<boolean> {
-    return bcrypt.compare(senha, hash)
+export async function comparePassword(password: string, hash: string): Promise<boolean> {
+    return bcrypt.compare(password, hash)
 }

@@ -1,25 +1,25 @@
 import { Request, Response, NextFunction } from 'express'
-import { verificarToken } from '../utils/jwt'
+import { verifyToken } from '../utils/jwt'
 import { ApiError } from './errorHandler'
 
 export function authMiddleware(req: Request, res: Response, next: NextFunction) {
     const header = req.headers.authorization
 
     if (!header) {
-        throw new ApiError(401, 'Token não informado.')
+        throw new ApiError(401, 'Token not provided.')
     }
 
-    const [tipo, token] = header.split(' ')
+    const [type, token] = header.split(' ')
 
-    if (tipo !== 'Bearer' || !token) {
-        throw new ApiError(401, 'Token não informado.')
+    if (type !== 'Bearer' || !token) {
+        throw new ApiError(401, 'Token not provided.')
     }
 
     try {
-        const payload = verificarToken(token)
-        req.usuario = payload
+        const payload = verifyToken(token)
+        req.user = payload
         next()
     } catch {
-        throw new ApiError(401, 'Token inválido ou expirado.')
+        throw new ApiError(401, 'Invalid or expired token.')
     }
 }

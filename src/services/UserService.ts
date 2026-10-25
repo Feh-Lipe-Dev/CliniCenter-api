@@ -1,15 +1,15 @@
-import { Usuario } from '../entities/Usuario'
+import { User } from '../entities/User'
 import { ApiError } from '../middlewares/errorHandler'
-import { usuarioRepository } from '../repositories/UsuarioRepository'
+import { userRepository } from '../repositories/UserRepository'
 
 export class UserService {
-    async mostrarPerfil(id: string): Promise<Usuario> {
-        const usuario = await usuarioRepository.findOneBy({ id })
+    async getProfile(id: string): Promise<User> {
+        const user = await userRepository.findOneBy({ id })
 
-        if (!usuario) {
-            throw new ApiError(404, 'Usuário não encontrado.')
+        if (!user) {
+            throw new ApiError(404, 'User not found.')
         }
 
-        return usuario
+        return user
     }
 }

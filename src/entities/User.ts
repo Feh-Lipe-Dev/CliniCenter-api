@@ -5,32 +5,32 @@ import {
     CreateDateColumn
 } from 'typeorm';
 
-export enum UsuarioRole {
+export enum UserRole {
     ATENDENTE = "ATENDENTE",
     ADMIN = "ADMIN"
 }
 
 @Entity("usuarios")
-export class Usuario {
+export class User {
     @PrimaryGeneratedColumn("uuid")
     id!: string
 
-    @Column("varchar")
-    nome!: string
+    @Column({ type: "varchar", name: "nome" })
+    name!: string
 
     @Column({ type: "varchar", unique: true })
     email!: string
 
-    @Column("varchar")
-    senha!: string
+    @Column({ type: "varchar", name: "senha" })
+    password!: string
 
     @Column({
         type: "enum",
-        enum: UsuarioRole,
-        default: UsuarioRole.ATENDENTE
+        enum: UserRole,
+        default: UserRole.ATENDENTE
     })
-    role!: UsuarioRole
+    role!: UserRole
 
-    @CreateDateColumn()
-    criadoEm!: Date
+    @CreateDateColumn({ name: "criadoEm" })
+    createdAt!: Date
 }

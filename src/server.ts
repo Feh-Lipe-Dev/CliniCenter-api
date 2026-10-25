@@ -19,11 +19,11 @@ const PORT = process.env.PORT || 3000
 
 AppDataSource.initialize()
     .then(() => {
-        console.log("Conexão com o banco de dados (PostgreSQL/Neon) estabelecida.")
+        console.log("Database connection (PostgreSQL/Neon) established.")
         app.listen(PORT, () => {
-            console.log(`MedClinic API rodando em http://localhost:${PORT}`)
+            console.log(`CliniCenter API running at http://localhost:${PORT}`)
         })
     })
     .catch((err) => {
-        console.log("Erro ao conectar com o banco de dados: ", err)
+        console.log("Error connecting to the database: ", err)
     })

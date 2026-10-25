@@ -4,21 +4,21 @@ import { AuthService } from '../services/AuthService'
 const authService = new AuthService()
 
 export class AuthController {
-    async cadastrar(req: Request, res: Response) {
-        const usuario = await authService.registrarUsuario(req.body)
+    async register(req: Request, res: Response) {
+        const user = await authService.registerUser(req.body)
 
         return res.status(201).json({
-            id: usuario.id,
-            nome: usuario.nome,
-            email: usuario.email,
-            role: usuario.role,
-            criadoEm: usuario.criadoEm,
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            createdAt: user.createdAt,
         })
     }
 
     async login(req: Request, res: Response) {
-        const resultado = await authService.login(req.body)
+        const result = await authService.login(req.body)
 
-        return res.status(200).json(resultado)
+        return res.status(200).json(result)
     }
 }
