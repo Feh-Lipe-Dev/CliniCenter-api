@@ -21,7 +21,7 @@ AppDataSource.initialize()
     .then(() => {
         console.log("Database connection (PostgreSQL/Neon) established.")
         app.listen(PORT, () => {
-            console.log(`MedClinic API running at http://localhost:${PORT}`)
+            console.log(`CliniCenter API running at http://localhost:${PORT}`)
         })
     })
     .catch((err) => {

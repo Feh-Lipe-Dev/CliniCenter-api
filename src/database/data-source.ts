@@ -11,7 +11,7 @@ export const AppDataSource = new DataSource({
     ssl: { rejectUnauthorized: false },
     synchronize: false,
     logging: false,
-    migrations: ["src/migrations/*.ts"],
+    migrations: [`${__dirname}/migrations/*{.ts,.js}`],
     migrationsTableName: "migrations_history",
 
     entities: [User]
