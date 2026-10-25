@@ -2,6 +2,7 @@ import 'reflect-metadata'
 import { DataSource } from 'typeorm'
 import dotenv from 'dotenv'
 import { User } from '../entities/User'
+import { Specialty } from '../entities/Specialty'
 
 dotenv.config()
 
@@ -14,5 +15,5 @@ export const AppDataSource = new DataSource({
     migrations: [`${__dirname}/migrations/*{.ts,.js}`],
     migrationsTableName: "migrations_history",
 
-    entities: [User]
+    entities: [User, Specialty]
 })
