@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm'
 import dotenv from 'dotenv'
 import { User } from '../entities/User'
 import { Specialty } from '../entities/Specialty'
+import { Doctor } from '../entities/Doctor'
 
 dotenv.config()
 
@@ -15,5 +16,5 @@ export const AppDataSource = new DataSource({
     migrations: [`${__dirname}/migrations/*{.ts,.js}`],
     migrationsTableName: "migrations_history",
 
-    entities: [User, Specialty]
+    entities: [User, Specialty, Doctor]
 })
