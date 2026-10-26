@@ -5,6 +5,7 @@ import { usersRoutes } from './users.routes'
 import { specialtiesRoutes } from './specialties.routes'
 import { doctorsRoutes } from './doctors.routes'
 import { patientsRoutes } from './patients.routes'
+import { appointmentsRoutes } from './appointments.routes'
 
 const routes = Router()
 
@@ -13,6 +14,7 @@ routes.use('/users', usersRoutes)
 routes.use('/especialidades', specialtiesRoutes)
 routes.use('/medicos', doctorsRoutes)
 routes.use('/pacientes', patientsRoutes)
+routes.use('/consultas', appointmentsRoutes)
 routes.use('/admin', adminRoutes)
 
 export { routes }
