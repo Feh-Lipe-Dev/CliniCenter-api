@@ -11,7 +11,8 @@
     "migration:generate": "npm run typeorm -- migration:generate",
     "migration:run": "npm run typeorm -- migration:run",
     "migration:create": "typeorm-ts-node-commonjs migration:create",
-    "migration:revert": "npm run typeorm -- migration:revert"
+    "migration:revert": "npm run typeorm -- migration:revert",
+    "seed:admin": "ts-node src/database/seeds/admin.seed.ts"
   },
   "license": "ISC",
   "dependencies": {
