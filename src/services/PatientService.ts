@@ -5,12 +5,23 @@ import { Patient } from '../entities/Patient'
 import { ApiError } from '../middlewares/errorHandler'
 import { patientRepositoryMethods } from '../repositories/PatientRepository'
 import { validateDto } from '../utils/validateDto'
+import {
+    buildPaginatedResult,
+    PaginatedResult,
+    PaginationOptions,
+    parseOptionalQueryString,
+} from '../utils/listQuery'
 
 type PatientPayload = Record<string, unknown>
 
 export class PatientService {
-    async list(): Promise<Patient[]> {
-        return patientRepositoryMethods.findAll()
+    async list(
+        query: Record<string, unknown>,
+        pagination: PaginationOptions
+    ): Promise<PaginatedResult<Patient>> {
+        const name = parseOptionalQueryString(query, 'name')
+        const result = await patientRepositoryMethods.findAll(name, pagination)
+        return buildPaginatedResult(result, pagination)
     }
 
     async getById(id: string): Promise<Patient> {

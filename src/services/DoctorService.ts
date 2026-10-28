@@ -6,12 +6,29 @@ import { ApiError } from '../middlewares/errorHandler'
 import { doctorRepositoryMethods } from '../repositories/DoctorRepository'
 import { specialtyRepositoryMethods } from '../repositories/SpecialtyRepository'
 import { validateDto } from '../utils/validateDto'
+import {
+    buildPaginatedResult,
+    PaginatedResult,
+    PaginationOptions,
+    parseOptionalQueryString,
+    parseOptionalUuidQuery,
+} from '../utils/listQuery'
+import { DoctorFilters } from '../repositories/DoctorRepository'
 
 type DoctorPayload = Record<string, unknown>
 
 export class DoctorService {
-    async list(): Promise<Doctor[]> {
-        return doctorRepositoryMethods.findAll()
+    async list(
+        query: Record<string, unknown>,
+        pagination: PaginationOptions
+    ): Promise<PaginatedResult<Doctor>> {
+        const filters: DoctorFilters = {
+            name: parseOptionalQueryString(query, 'name'),
+            specialtyId: parseOptionalUuidQuery(query, 'specialtyId'),
+            specialty: parseOptionalQueryString(query, 'specialty'),
+        }
+        const result = await doctorRepositoryMethods.findAll(filters, pagination)
+        return buildPaginatedResult(result, pagination)
     }
 
     async getById(id: string): Promise<Doctor> {

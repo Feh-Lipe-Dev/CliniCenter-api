@@ -1,12 +1,14 @@
 import { Request, Response } from 'express'
 import { ApiError } from '../middlewares/errorHandler'
 import { PatientService } from '../services/PatientService'
+import { parsePaginationQuery } from '../utils/listQuery'
 
 const patientService = new PatientService()
 
 export class PatientController {
-    async list(_req: Request, res: Response) {
-        const patients = await patientService.list()
+    async list(req: Request, res: Response) {
+        const pagination = parsePaginationQuery(req.query)
+        const patients = await patientService.list(req.query, pagination)
         return res.status(200).json(patients)
     }
 

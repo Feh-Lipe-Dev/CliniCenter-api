@@ -1,12 +1,14 @@
 import { Request, Response } from 'express'
 import { ApiError } from '../middlewares/errorHandler'
 import { AppointmentService } from '../services/AppointmentService'
+import { parsePaginationQuery } from '../utils/listQuery'
 
 const appointmentService = new AppointmentService()
 
 export class AppointmentController {
-    async list(_req: Request, res: Response) {
-        const appointments = await appointmentService.list()
+    async list(req: Request, res: Response) {
+        const pagination = parsePaginationQuery(req.query)
+        const appointments = await appointmentService.list(req.query, pagination)
         return res.status(200).json(appointments)
     }
 

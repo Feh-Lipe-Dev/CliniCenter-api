@@ -5,12 +5,18 @@ import { Specialty } from '../entities/Specialty'
 import { ApiError } from '../middlewares/errorHandler'
 import { specialtyRepositoryMethods } from '../repositories/SpecialtyRepository'
 import { validateDto } from '../utils/validateDto'
+import {
+    buildPaginatedResult,
+    PaginatedResult,
+    PaginationOptions,
+} from '../utils/listQuery'
 
 type SpecialtyPayload = Record<string, unknown>
 
 export class SpecialtyService {
-    async list(): Promise<Specialty[]> {
-        return specialtyRepositoryMethods.findAll()
+    async list(pagination: PaginationOptions): Promise<PaginatedResult<Specialty>> {
+        const result = await specialtyRepositoryMethods.findAll(pagination)
+        return buildPaginatedResult(result, pagination)
     }
 
     async getById(id: string): Promise<Specialty> {

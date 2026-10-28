@@ -1,11 +1,16 @@
 import { AppDataSource } from '../database/data-source'
 import { Specialty } from '../entities/Specialty'
+import { PaginationOptions } from '../utils/listQuery'
 
 const specialtyRepository = AppDataSource.getRepository(Specialty)
 
 export const specialtyRepositoryMethods = {
-    findAll(): Promise<Specialty[]> {
-        return specialtyRepository.find({ order: { name: 'ASC' } })
+    findAll(pagination: PaginationOptions): Promise<[Specialty[], number]> {
+        return specialtyRepository.findAndCount({
+            order: { name: 'ASC' },
+            skip: (pagination.page - 1) * pagination.limit,
+            take: pagination.limit,
+        })
     },
 
     findById(id: string): Promise<Specialty | null> {

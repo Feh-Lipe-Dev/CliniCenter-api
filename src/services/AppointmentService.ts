@@ -7,12 +7,51 @@ import { appointmentRepositoryMethods } from '../repositories/AppointmentReposit
 import { doctorRepositoryMethods } from '../repositories/DoctorRepository'
 import { patientRepositoryMethods } from '../repositories/PatientRepository'
 import { validateDto } from '../utils/validateDto'
+import {
+    buildPaginatedResult,
+    PaginatedResult,
+    PaginationOptions,
+    parseOptionalDateQuery,
+    parseOptionalQueryString,
+    parseOptionalUuidQuery,
+} from '../utils/listQuery'
+import { AppointmentFilters } from '../repositories/AppointmentRepository'
 
 type AppointmentPayload = Record<string, unknown>
 
 export class AppointmentService {
-    async list(): Promise<Appointment[]> {
-        return appointmentRepositoryMethods.findAll()
+    async list(
+        query: Record<string, unknown>,
+        pagination: PaginationOptions
+    ): Promise<PaginatedResult<Appointment>> {
+        const status = parseOptionalQueryString(query, 'status')
+        if (
+            status !== undefined &&
+            !Object.values(AppointmentStatus).includes(status as AppointmentStatus)
+        ) {
+            throw new ApiError(
+                400,
+                'status deve ser agendada, realizada ou cancelada.'
+            )
+        }
+
+        const filters: AppointmentFilters = {
+            from: parseOptionalDateQuery(query, 'from'),
+            to: parseOptionalDateQuery(query, 'to'),
+            status: status as AppointmentStatus | undefined,
+            doctorId: parseOptionalUuidQuery(query, 'doctorId'),
+            patientId: parseOptionalUuidQuery(query, 'patientId'),
+        }
+
+        if (filters.from && filters.to && filters.from > filters.to) {
+            throw new ApiError(400, 'from não pode ser posterior a to.')
+        }
+
+        const result = await appointmentRepositoryMethods.findAll(
+            filters,
+            pagination
+        )
+        return buildPaginatedResult(result, pagination)
     }
 
     async getById(id: string): Promise<Appointment> {

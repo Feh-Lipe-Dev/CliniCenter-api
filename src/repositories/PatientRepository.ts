@@ -1,11 +1,25 @@
 import { AppDataSource } from '../database/data-source'
 import { Patient } from '../entities/Patient'
+import { PaginationOptions } from '../utils/listQuery'
 
 const patientRepository = AppDataSource.getRepository(Patient)
 
 export const patientRepositoryMethods = {
-    findAll(): Promise<Patient[]> {
-        return patientRepository.find({ order: { name: 'ASC' } })
+    findAll(
+        name: string | undefined,
+        pagination: PaginationOptions
+    ): Promise<[Patient[], number]> {
+        const query = patientRepository
+            .createQueryBuilder('patient')
+            .orderBy('patient.name', 'ASC')
+            .skip((pagination.page - 1) * pagination.limit)
+            .take(pagination.limit)
+
+        if (name) {
+            query.where('patient.name ILIKE :name', { name: `%${name}%` })
+        }
+
+        return query.getManyAndCount()
     },
 
     findById(id: string): Promise<Patient | null> {
