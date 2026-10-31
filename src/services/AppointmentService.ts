@@ -16,6 +16,7 @@ import {
     parseOptionalUuidQuery,
 } from '../utils/listQuery'
 import { AppointmentFilters } from '../repositories/AppointmentRepository'
+import { logger } from '../config/logger'
 
 type AppointmentPayload = Record<string, unknown>
 
@@ -101,7 +102,11 @@ export class AppointmentService {
 
         try {
             const saved = await appointmentRepositoryMethods.save(appointment)
-            return this.getById(saved.id)
+            const scheduledAppointment = await this.getById(saved.id)
+            logger.info('Appointment scheduled', {
+                event: 'appointment.scheduled',
+            })
+            return scheduledAppointment
         } catch (error) {
             if (this.isUniqueConstraintViolation(error)) {
                 throw new ApiError(409, 'O médico já possui uma consulta agendada nesse horário.')
@@ -133,7 +138,11 @@ export class AppointmentService {
             await this.ensureStillScheduled(id)
         }
 
-        return this.getById(id)
+        const completedAppointment = await this.getById(id)
+        logger.info('Appointment completed', {
+            event: 'appointment.completed',
+        })
+        return completedAppointment
     }
 
     async cancel(id: string): Promise<Appointment> {
@@ -149,7 +158,11 @@ export class AppointmentService {
             await this.ensureStillScheduled(id)
         }
 
-        return this.getById(id)
+        const cancelledAppointment = await this.getById(id)
+        logger.info('Appointment cancelled', {
+            event: 'appointment.cancelled',
+        })
+        return cancelledAppointment
     }
 
     private async ensureStillScheduled(id: string): Promise<void> {

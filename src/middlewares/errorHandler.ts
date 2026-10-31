@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import { QueryFailedError } from 'typeorm'
+import { logger } from '../config/logger'
 
 export class ApiError extends Error {
     statusCode: number
@@ -13,15 +14,27 @@ export class ApiError extends Error {
 
 export function errorHandler(
     err: unknown,
-    _req: Request,
+    req: Request,
     res: Response,
     _next: NextFunction
 ) {
     if (err instanceof ApiError) {
+        logger.warn('Request rejected', {
+            method: req.method,
+            route: getSafeRoute(req),
+            statusCode: err.statusCode,
+            message: err.message,
+        })
         return res.status(err.statusCode).json({ error: err.message })
     }
 
     if (isMalformedJsonError(err)) {
+        logger.warn('Request rejected', {
+            method: req.method,
+            route: getSafeRoute(req),
+            statusCode: 400,
+            reason: 'malformed_json',
+        })
         return res.status(400).json({
             error: 'O corpo da requisição contém um JSON inválido.',
         })
@@ -31,6 +44,12 @@ export function errorHandler(
         const statusCode = getDatabaseErrorStatus(err)
 
         if (statusCode !== undefined) {
+            logger.warn('Database request rejected', {
+                method: req.method,
+                route: getSafeRoute(req),
+                statusCode,
+                databaseErrorCode: getDatabaseErrorCode(err),
+            })
             return res.status(statusCode).json({
                 error:
                     statusCode === 409
@@ -41,13 +60,32 @@ export function errorHandler(
     }
 
     if (getStatusCode(err) === 429) {
+        logger.warn('Request rejected', {
+            method: req.method,
+            route: getSafeRoute(req),
+            statusCode: 429,
+            reason: 'rate_limit',
+        })
         return res.status(429).json({
             error: 'Muitas requisições. Tente novamente mais tarde.',
         })
     }
 
-    console.error(err)
+    logger.error('Unhandled request error', {
+        method: req.method,
+        route: getSafeRoute(req),
+        statusCode: 500,
+        errorType: err instanceof Error ? err.constructor.name : 'UnknownError',
+    })
     return res.status(500).json({ error: 'Erro interno do servidor.' })
+}
+
+function getSafeRoute(req: Request): string {
+    if (req.route?.path) {
+        return `${req.baseUrl}${req.route.path}`
+    }
+
+    return req.baseUrl || 'unmatched'
 }
 
 function isMalformedJsonError(error: unknown): boolean {
@@ -60,33 +98,35 @@ function isMalformedJsonError(error: unknown): boolean {
 }
 
 function getDatabaseErrorStatus(error: QueryFailedError): number | undefined {
-    const driverError: unknown = error.driverError
+    const code = getDatabaseErrorCode(error)
 
-    if (
-        typeof driverError !== 'object' ||
-        driverError === null ||
-        !('code' in driverError) ||
-        typeof driverError.code !== 'string'
-    ) {
-        return undefined
-    }
-
-    if (
-        driverError.code === '23505' ||
-        driverError.code === '23503' ||
-        driverError.code === '23001'
-    ) {
+    if (code === '23505' || code === '23503' || code === '23001') {
         return 409
     }
 
     if (
-        driverError.code === '23502' ||
-        driverError.code === '23514' ||
-        driverError.code === '22P02' ||
-        driverError.code === '22007' ||
-        driverError.code === '22008'
+        code === '23502' ||
+        code === '23514' ||
+        code === '22P02' ||
+        code === '22007' ||
+        code === '22008'
     ) {
         return 400
+    }
+
+    return undefined
+}
+
+function getDatabaseErrorCode(error: QueryFailedError): string | undefined {
+    const driverError: unknown = error.driverError
+
+    if (
+        typeof driverError === 'object' &&
+        driverError !== null &&
+        'code' in driverError &&
+        typeof driverError.code === 'string'
+    ) {
+        return driverError.code
     }
 
     return undefined
