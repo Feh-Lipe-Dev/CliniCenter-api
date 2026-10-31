@@ -149,10 +149,12 @@ export class PatientService {
     }
 
     private isForeignKeyConstraintViolation(error: unknown): boolean {
-        return (
-            error instanceof QueryFailedError &&
-            this.getPostgresErrorCode(error) === '23503'
-        )
+        if (!(error instanceof QueryFailedError)) {
+            return false
+        }
+
+        const code = this.getPostgresErrorCode(error)
+        return code === '23503' || code === '23001'
     }
 
     private getPostgresErrorCode(error: QueryFailedError): string | undefined {
