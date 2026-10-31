@@ -1,6 +1,7 @@
 import 'reflect-metadata'
 import 'dotenv/config'
 import express from 'express'
+import swaggerUi from 'swagger-ui-express'
 import { AppDataSource } from './database/data-source'
 import { routes } from './routes'
 import { notFound } from './middlewares/notFound'
@@ -9,6 +10,7 @@ import { createCorsMiddleware } from './middlewares/cors'
 import { globalRateLimit } from './middlewares/rateLimit'
 import { requestLogger } from './middlewares/requestLogger'
 import { logger } from './config/logger'
+import { openApiSpec } from './config/swagger'
 
 const app = express()
 const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 0)
@@ -20,6 +22,14 @@ if (!Number.isSafeInteger(trustProxyHops) || trustProxyHops < 0) {
 app.set('trust proxy', trustProxyHops)
 app.use(requestLogger)
 app.use(createCorsMiddleware())
+app.get('/api-docs.json', (_req, res) => res.json(openApiSpec))
+app.use(
+    '/api-docs',
+    swaggerUi.serve,
+    swaggerUi.setup(openApiSpec, {
+        customSiteTitle: 'CliniCenter API - Documentação',
+    })
+)
 app.use(globalRateLimit)
 app.use(express.json())
 app.use(routes)
