@@ -1,14 +1,59 @@
 import { AppDataSource } from '../database/data-source'
 import { Appointment, AppointmentStatus } from '../entities/Appointment'
+import { PaginationOptions } from '../utils/listQuery'
+
+export interface AppointmentFilters {
+    from?: Date
+    to?: Date
+    status?: AppointmentStatus
+    doctorId?: string
+    patientId?: string
+}
 
 const appointmentRepository = AppDataSource.getRepository(Appointment)
 
 export const appointmentRepositoryMethods = {
-    findAll(): Promise<Appointment[]> {
-        return appointmentRepository.find({
-            relations: { doctor: true, patient: true },
-            order: { dateTime: 'ASC' },
-        })
+    findAll(
+        filters: AppointmentFilters,
+        pagination: PaginationOptions
+    ): Promise<[Appointment[], number]> {
+        const query = appointmentRepository
+            .createQueryBuilder('appointment')
+            .leftJoinAndSelect('appointment.doctor', 'doctor')
+            .leftJoinAndSelect('appointment.patient', 'patient')
+            .orderBy('appointment.dateTime', 'ASC')
+            .skip((pagination.page - 1) * pagination.limit)
+            .take(pagination.limit)
+
+        if (filters.from) {
+            query.andWhere('appointment.dateTime >= :from', {
+                from: filters.from,
+            })
+        }
+
+        if (filters.to) {
+            query.andWhere('appointment.dateTime <= :to', { to: filters.to })
+        }
+
+        if (filters.status) {
+            query.andWhere('appointment.status = :status', {
+                status: filters.status,
+            })
+        }
+
+        if (filters.doctorId) {
+            query.andWhere('appointment.doctorId = :doctorId', {
+                doctorId: filters.doctorId,
+            })
+        }
+
+        if (filters.patientId) {
+            query.andWhere('appointment.patientId = :patientId', {
+                patientId: filters.patientId,
+            })
+        }
+
+        return query.getManyAndCount()
     },
 
     findById(id: string): Promise<Appointment | null> {

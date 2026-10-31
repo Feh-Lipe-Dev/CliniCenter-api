@@ -1,12 +1,14 @@
 import { Request, Response } from 'express'
 import { ApiError } from '../middlewares/errorHandler'
 import { SpecialtyService } from '../services/SpecialtyService'
+import { parsePaginationQuery } from '../utils/listQuery'
 
 const specialtyService = new SpecialtyService()
 
 export class SpecialtyController {
-    async list(_req: Request, res: Response) {
-        const specialties = await specialtyService.list()
+    async list(req: Request, res: Response) {
+        const pagination = parsePaginationQuery(req.query)
+        const specialties = await specialtyService.list(pagination)
         return res.status(200).json(specialties)
     }
 
