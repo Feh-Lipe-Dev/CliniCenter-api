@@ -1,4 +1,5 @@
 import cors from 'cors'
+import { NextFunction, Request, Response } from 'express'
 import { ApiError } from './errorHandler'
 
 const allowedMethods = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE']
@@ -18,17 +19,25 @@ export function createCorsMiddleware() {
         )
     }
 
-    return cors({
-        origin(origin, callback) {
-            if (!origin || allowedOrigins.includes(origin)) {
-                return callback(null, true)
-            }
+    return (req: Request, res: Response, next: NextFunction) => {
+        const apiOrigin = `${req.protocol}://${req.get('host')}`
 
-            return callback(
-                new ApiError(403, 'Origem não autorizada pelo CORS.')
-            )
-        },
-        methods: allowedMethods,
-        allowedHeaders,
-    })
+        return cors({
+            origin(origin, callback) {
+                if (
+                    !origin ||
+                    origin === apiOrigin ||
+                    allowedOrigins.includes(origin)
+                ) {
+                    return callback(null, true)
+                }
+
+                return callback(
+                    new ApiError(403, 'Origem não autorizada pelo CORS.')
+                )
+            },
+            methods: allowedMethods,
+            allowedHeaders,
+        })(req, res, next)
+    }
 }
