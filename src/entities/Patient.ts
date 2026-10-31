@@ -1,4 +1,5 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm'
+import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm'
+import { Appointment } from './Appointment'
 
 @Entity('pacientes')
 export class Patient {
@@ -19,4 +20,7 @@ export class Patient {
 
     @Column({ type: 'varchar', name: 'telefone', nullable: true })
     phone!: string | null
+
+    @OneToMany(() => Appointment, (appointment) => appointment.patient)
+    appointments!: Appointment[]
 }

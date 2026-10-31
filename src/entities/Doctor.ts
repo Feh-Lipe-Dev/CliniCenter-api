@@ -3,9 +3,11 @@ import {
     Entity,
     JoinColumn,
     ManyToOne,
+    OneToMany,
     PrimaryGeneratedColumn,
 } from 'typeorm'
 import { Specialty } from './Specialty'
+import { Appointment } from './Appointment'
 
 @Entity('medicos')
 export class Doctor {
@@ -30,4 +32,7 @@ export class Doctor {
     @ManyToOne(() => Specialty, { nullable: false, onDelete: 'RESTRICT' })
     @JoinColumn({ name: 'especialidadeId' })
     specialty!: Specialty
+
+    @OneToMany(() => Appointment, (appointment) => appointment.doctor)
+    appointments!: Appointment[]
 }
