@@ -7,7 +7,7 @@ export class UserService {
         const user = await userRepository.findOneBy({ id })
 
         if (!user) {
-            throw new ApiError(404, 'User not found.')
+            throw new ApiError(404, 'Usuário não encontrado.')
         }
 
         return user
