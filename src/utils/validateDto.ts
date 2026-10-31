@@ -4,16 +4,8 @@ import { ApiError } from '../middlewares/errorHandler'
 
 export async function validateDto<T extends object>(
     dtoClass: ClassConstructor<T>,
-    payload: unknown
+    payload: Record<string, unknown>
 ): Promise<T> {
-    if (
-        typeof payload !== 'object' ||
-        payload === null ||
-        Array.isArray(payload)
-    ) {
-        throw new ApiError(400, 'O corpo da requisição deve ser um objeto JSON.')
-    }
-
     const dto = plainToInstance(dtoClass, payload)
     const errors = await validate(dto)
 

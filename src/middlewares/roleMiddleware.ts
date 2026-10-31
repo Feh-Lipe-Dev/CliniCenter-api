@@ -7,11 +7,11 @@ export function requireRole(...roles: UserRole[]) {
         const { role } = req.user ?? {}
 
         if (!role) {
-            throw new ApiError(401, 'Token não informado.')
+            throw new ApiError(401, 'Token not provided.')
         }
 
         if (!roles.includes(role)) {
-            throw new ApiError(403, 'Acesso negado. Você não tem permissão para acessar este recurso.')
+            throw new ApiError(403, 'Accesso negado. Você não tem permissão para acessar este recurso.')
         }
 
         next()
