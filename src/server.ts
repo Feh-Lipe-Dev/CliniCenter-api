@@ -7,6 +7,8 @@ import { notFound } from './middlewares/notFound'
 import { errorHandler } from './middlewares/errorHandler'
 import { createCorsMiddleware } from './middlewares/cors'
 import { globalRateLimit } from './middlewares/rateLimit'
+import { requestLogger } from './middlewares/requestLogger'
+import { logger } from './config/logger'
 
 const app = express()
 const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 0)
@@ -16,6 +18,7 @@ if (!Number.isSafeInteger(trustProxyHops) || trustProxyHops < 0) {
 }
 
 app.set('trust proxy', trustProxyHops)
+app.use(requestLogger)
 app.use(createCorsMiddleware())
 app.use(globalRateLimit)
 app.use(express.json())
@@ -28,11 +31,14 @@ const PORT = process.env.PORT || 3000
 
 AppDataSource.initialize()
     .then(() => {
-        console.log("Database connection (PostgreSQL/Neon) established.")
+        logger.info('Database connection established')
         app.listen(PORT, () => {
-            console.log(`CliniCenter API running at http://localhost:${PORT}`)
+            logger.info('CliniCenter API started', { port: PORT })
         })
     })
-    .catch((err) => {
-        console.log("Error connecting to the database: ", err)
+    .catch((error: unknown) => {
+        logger.error('Database initialization failed', {
+            errorType:
+                error instanceof Error ? error.constructor.name : 'UnknownError',
+        })
     })
