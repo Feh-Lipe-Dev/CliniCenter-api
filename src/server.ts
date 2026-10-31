@@ -1,14 +1,23 @@
 import 'reflect-metadata'
 import 'dotenv/config'
 import express from 'express'
-import cors from 'cors'
 import { AppDataSource } from './database/data-source'
 import { routes } from './routes'
 import { notFound } from './middlewares/notFound'
 import { errorHandler } from './middlewares/errorHandler'
+import { createCorsMiddleware } from './middlewares/cors'
+import { globalRateLimit } from './middlewares/rateLimit'
 
 const app = express()
-app.use(cors())
+const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 0)
+
+if (!Number.isSafeInteger(trustProxyHops) || trustProxyHops < 0) {
+    throw new Error('TRUST_PROXY_HOPS deve ser um número inteiro não negativo.')
+}
+
+app.set('trust proxy', trustProxyHops)
+app.use(createCorsMiddleware())
+app.use(globalRateLimit)
 app.use(express.json())
 app.use(routes)
 
