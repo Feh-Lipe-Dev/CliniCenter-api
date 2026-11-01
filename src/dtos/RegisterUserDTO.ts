@@ -1,5 +1,4 @@
-import { IsEmail, IsEnum, IsNotEmpty, IsOptional, Length } from 'class-validator'
-import { UserRole } from '../entities/User'
+import { IsEmail, IsNotEmpty, Length } from 'class-validator'
 
 export class RegisterUserDTO {
     @IsNotEmpty({ message: 'nome é obrigatório' })
@@ -13,8 +12,4 @@ export class RegisterUserDTO {
     @IsNotEmpty({ message: 'senha é obrigatória' })
     @Length(6, 72, { message: 'senha deve ter entre 6 e 72 caracteres' })
     password!: string
-
-    @IsOptional()
-    @IsEnum(UserRole, { message: 'role deve ser ATENDENTE ou ADMIN.' })
-    role?: UserRole
 }

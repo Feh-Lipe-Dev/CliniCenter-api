@@ -132,6 +132,25 @@ describe('AuthService', () => {
         })
     })
 
+    it('rejeita cadastro público que tenta escolher o perfil ADMIN', async () => {
+        await expect(
+            service.registerUser({
+                name: 'Ana Nova',
+                email: 'ana.nova@example.com',
+                password: 'secret1',
+                role: UserRole.ADMIN,
+            })
+        ).rejects.toMatchObject({
+            statusCode: 400,
+            message:
+                'O perfil do usuário é definido automaticamente como ATENDENTE.',
+        })
+
+        expect(repository.findOneBy).not.toHaveBeenCalled()
+        expect(hashPasswordMock).not.toHaveBeenCalled()
+        expect(repository.save).not.toHaveBeenCalled()
+    })
+
     it('rejeita cadastro com e-mail já utilizado', async () => {
         repository.findOneBy.mockResolvedValue(createUser())
 

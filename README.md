@@ -137,7 +137,7 @@ Fluxo inicial recomendado:
 
 As rotas de negócio exigem JWT, exceto cadastro e login. No Swagger, use `POST /auth/login` para obter o token e informe-o em **Authorize**; depois, teste as operações protegidas.
 
-O cadastro público (`POST /auth/register`) cria por padrão um usuário `ATENDENTE`. O DTO também aceita o campo opcional `role`; portanto, não permita que clientes não confiáveis escolham o perfil `ADMIN`. Use o seed para criar o administrador inicial.
+O cadastro público (`POST /auth/register`) cria somente usuários `ATENDENTE`; o perfil é definido pelo servidor e o campo `role` não é aceito. Use o seed para criar o administrador inicial.
 
 ## Endpoints
 
