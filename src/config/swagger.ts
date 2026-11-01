@@ -273,7 +273,7 @@ export const openApiSpec = {
                 tag: 'Autenticação',
                 summary: 'Cadastrar usuário',
                 description:
-                    'Cadastra um usuário. O perfil é ATENDENTE por padrão; somente ADMIN pode ser informado como role.',
+                    'Cadastra um usuário com perfil ATENDENTE. O perfil é definido pelo servidor; use o seed para criar o administrador inicial.',
                 successStatus: 201,
                 successSchema: 'UserProfile',
                 requestSchema: 'RegisterUserRequest',
@@ -710,7 +710,6 @@ export const openApiSpec = {
                     name: { type: 'string', minLength: 3, maxLength: 50, example: 'Maria Silva' },
                     email: { type: 'string', format: 'email', example: 'maria@example.com' },
                     password: { type: 'string', format: 'password', minLength: 6, maxLength: 72 },
-                    role: { $ref: '#/components/schemas/UserRole' },
                 },
             },
             LoginResponse: {

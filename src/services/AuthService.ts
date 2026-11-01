@@ -20,6 +20,14 @@ export class AuthService {
     async registerUser(payload: RegisterUserPayload): Promise<User> {
         try {
             const dto = await validateDto(RegisterUserDTO, payload)
+
+            if (Object.prototype.hasOwnProperty.call(payload, 'role')) {
+                throw new ApiError(
+                    400,
+                    'O perfil do usuário é definido automaticamente como ATENDENTE.'
+                )
+            }
+
             const existingEmail = await userRepository.findOneBy({
                 email: dto.email,
             })
@@ -33,7 +41,7 @@ export class AuthService {
                 name: dto.name,
                 email: dto.email,
                 password: passwordHash,
-                role: dto.role ?? UserRole.ATENDENTE,
+                role: UserRole.ATENDENTE,
             })
 
             const savedUser = await userRepository.save(user)
