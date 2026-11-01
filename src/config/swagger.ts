@@ -251,7 +251,7 @@ export const openApiSpec = {
     openapi: '3.0.3',
     info: {
         title: 'CliniCenter API',
-        version: '1.0.0',
+        version: '1.1.0',
         description:
             'API de gestão de clínicas médicas. As rotas protegidas utilizam JWT Bearer; as operações administrativas requerem o perfil ADMIN.',
     },
