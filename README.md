@@ -2,6 +2,8 @@
 
 API REST para gerenciamento de uma clínica médica. O sistema oferece autenticação e controle de acesso, cadastro de especialidades, médicos e pacientes, agendamento de consultas e relatórios administrativos.
 
+**Versão:** `1.1.0`
+
 ## Funcionalidades
 
 - Cadastro e login de usuários com senha armazenada em hash e autenticação JWT.
