@@ -1,10 +1,16 @@
 type JsonSchemaReference = { $ref: string }
 
+type JsonExample = {
+    summary: string
+    value: Record<string, unknown>
+}
+
 type ApiResponse = {
     description: string
     content?: {
         'application/json': {
             schema: JsonSchemaReference
+            examples?: Record<string, JsonExample>
         }
     }
 }
@@ -32,12 +38,124 @@ const errorDescriptions: Record<number, string> = {
     500: 'Erro interno do servidor.',
 }
 
-function jsonResponse(description: string, schema: string): ApiResponse {
+const errorExamples: Record<number, Record<string, JsonExample>> = {
+    400: {
+        invalidBody: {
+            summary: 'Corpo da requisição inválido',
+            value: {
+                error: 'O corpo da requisição deve ser um objeto JSON.',
+            },
+        },
+        invalidPagination: {
+            summary: 'Parâmetro de paginação inválido',
+            value: { error: 'page deve ser um número inteiro positivo.' },
+        },
+        invalidId: {
+            summary: 'Identificador inválido',
+            value: { error: 'Identificador de paciente inválido.' },
+        },
+    },
+    401: {
+        missingToken: {
+            summary: 'Token ausente',
+            value: { error: 'Token não informado.' },
+        },
+        invalidToken: {
+            summary: 'Token inválido ou expirado',
+            value: { error: 'Token inválido ou expirado.' },
+        },
+        invalidCredentials: {
+            summary: 'Credenciais inválidas',
+            value: { error: 'Credenciais inválidas.' },
+        },
+    },
+    403: {
+        insufficientPermission: {
+            summary: 'Perfil sem permissão',
+            value: {
+                error: 'Acesso negado. Você não tem permissão para acessar este recurso.',
+            },
+        },
+    },
+    404: {
+        missingRoute: {
+            summary: 'Rota inexistente',
+            value: { error: 'Rota não encontrada.' },
+        },
+        missingResource: {
+            summary: 'Registro inexistente',
+            value: { error: 'Paciente não encontrado.' },
+        },
+        missingSpecialty: {
+            summary: 'Especialidade inexistente',
+            value: { error: 'Especialidade não encontrada.' },
+        },
+    },
+    409: {
+        duplicateSpecialty: {
+            summary: 'Especialidade duplicada',
+            value: {
+                error: 'Já existe uma especialidade com esse nome.',
+            },
+        },
+        duplicateDoctorCrm: {
+            summary: 'CRM já cadastrado',
+            value: { error: 'Já existe um médico com esse CRM.' },
+        },
+        duplicatePatientCpf: {
+            summary: 'CPF já cadastrado',
+            value: { error: 'Já existe um paciente com esse CPF.' },
+        },
+        scheduleConflict: {
+            summary: 'Conflito de horário',
+            value: {
+                error: 'O médico já possui uma consulta agendada nesse horário.',
+            },
+        },
+        relatedRecords: {
+            summary: 'Registro possui vínculos',
+            value: {
+                error: 'Não é possível remover uma especialidade com médicos vinculados.',
+            },
+        },
+    },
+    429: {
+        globalLimit: {
+            summary: 'Limite global atingido (valores padrão)',
+            value: {
+                error: 'Você atingiu o limite de 100 requisições. Tente novamente em 15 minutos.',
+                limit: 100,
+                windowMs: 900000,
+            },
+        },
+        authLimit: {
+            summary: 'Limite de autenticação atingido (valores padrão)',
+            value: {
+                error: 'Você atingiu o limite de 5 requisições. Tente novamente em 15 minutos.',
+                limit: 5,
+                windowMs: 900000,
+            },
+        },
+    },
+    500: {
+        unexpectedError: {
+            summary: 'Falha inesperada',
+            value: { error: 'Erro interno do servidor.' },
+        },
+    },
+}
+
+function jsonResponse(
+    description: string,
+    schema: string,
+    examples?: Record<string, JsonExample>
+): ApiResponse {
     return {
         description,
         content: {
             'application/json': {
                 schema: { $ref: `#/components/schemas/${schema}` },
+                ...(examples ? { examples } : {}),
             },
         },
     }
@@ -56,7 +174,8 @@ function buildOperation(options: OperationOptions) {
     for (const status of options.errors ?? [400, 401, 403, 404, 409, 429, 500]) {
         responses[status] = jsonResponse(
             errorDescriptions[status],
-            status === 429 ? 'RateLimitError' : 'ErrorResponse'
+            status === 429 ? 'RateLimitError' : 'ErrorResponse',
+            errorExamples[status]
         )
     }
 
@@ -545,7 +664,10 @@ export const openApiSpec = {
                 type: 'object',
                 required: ['error'],
                 properties: {
-                    error: { type: 'string', example: 'Mensagem do erro.' },
+                    error: {
+                        type: 'string',
+                        description: 'Mensagem correspondente ao erro ocorrido.',
+                    },
                 },
             },
             RateLimitError: {
@@ -554,10 +676,19 @@ export const openApiSpec = {
                 properties: {
                     error: {
                         type: 'string',
-                        example: 'Você atingiu o limite configurado. Tente novamente mais tarde.',
+                        description:
+                            'Mensagem do limite atingido; o número e o tempo variam conforme a configuração.',
                     },
-                    limit: { type: 'integer', description: 'Número máximo de requisições na janela.' },
-                    windowMs: { type: 'integer', description: 'Duração da janela em milissegundos.' },
+                    limit: {
+                        type: 'integer',
+                        description: 'Número máximo de requisições na janela.',
+                        example: 100,
+                    },
+                    windowMs: {
+                        type: 'integer',
+                        description: 'Duração da janela em milissegundos.',
+                        example: 900000,
+                    },
                 },
             },
             UserRole: {
