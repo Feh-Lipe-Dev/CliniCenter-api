@@ -214,6 +214,7 @@ tests/
 
 - [Quadro do Trello](https://trello.com/b/vCCveKwB/clinicenter-development)
 - [Repositório GitHub](https://github.com/Feh-Lipe-Dev/CliniCenter-api)
+- [Apresentação em vídeo](https://www.youtube.com/watch?v=_lpMP3WJDw0)
 
 ## Autor
 
