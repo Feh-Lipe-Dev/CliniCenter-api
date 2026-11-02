@@ -144,6 +144,5 @@ function getStatusCode(error: unknown): number | undefined {
     if ('status' in error && error.status === 429) {
         return 429
     }
-
     return undefined
 }

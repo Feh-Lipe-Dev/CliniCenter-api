@@ -9,7 +9,7 @@ export class UserController {
         const id = req.user?.id
 
         if (!id) {
-            throw new ApiError(401, 'Token não informado.')
+            throw new ApiError(401, 'Token not provided.')
         }
 
         const user = await userService.getProfile(id)
