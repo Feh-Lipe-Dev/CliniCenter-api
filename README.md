@@ -1,167 +1,220 @@
-# MedClinic API
+# CliniCenter API
 
-API de gerenciamento de uma clínica médica de pequeno porte.
+API REST para gerenciamento de uma clínica médica. O sistema oferece autenticação e controle de acesso, cadastro de especialidades, médicos e pacientes, agendamento de consultas e relatórios administrativos.
 
-**Etapa atual:** base de autenticação e autorização do sistema — cadastro de usuários, login com emissão de token JWT e controle de acesso por perfis (RBAC). As funcionalidades de domínio (especialidades, médicos, pacientes e consultas) fazem parte da próxima etapa.
+**Versão:** `1.1.0`
+
+## Funcionalidades
+
+- Cadastro e login de usuários com senha armazenada em hash e autenticação JWT.
+- Controle de acesso por perfil: `ADMIN` e `ATENDENTE`.
+- CRUD de especialidades, médicos e pacientes, com validação dos dados e prevenção de duplicidades.
+- Agendamento, atendimento e cancelamento de consultas, com controle de disponibilidade do médico e transições de status.
+- Filtros e paginação nas listagens.
+- Relatórios gerenciais restritos a administradores.
+- Documentação interativa OpenAPI/Swagger.
+- Logs estruturados com Winston, proteção CORS e rate limiting.
+- Migrations TypeORM para criar e evoluir o banco PostgreSQL.
 
 ## Tecnologias
 
 | Tecnologia | Uso |
 | --- | --- |
-| Node.js + TypeScript | Runtime e tipagem estática |
-| Express.js | Framework HTTP |
-| TypeORM | ORM e migrations |
-| PostgreSQL | Banco de dados relacional |
-| bcryptjs | Criptografia de senha (hash) |
-| jsonwebtoken | Emissão e validação de token JWT |
-| class-validator / class-transformer | Validação de dados (DTOs) |
+| Node.js e TypeScript | Runtime e tipagem estática |
+| Express | API HTTP |
+| TypeORM e PostgreSQL | Persistência e migrations |
+| class-validator / class-transformer | Validação de DTOs |
+| bcryptjs e jsonwebtoken | Hash de senhas e autenticação JWT |
+| Winston | Logs estruturados |
+| Swagger UI / OpenAPI | Documentação e exploração dos endpoints |
+| Jest / ts-jest | Testes unitários com repositórios mockados |
 
-## Requisitos
+## Requisitos para executar
 
 - Node.js 18 ou superior
-- PostgreSQL
 - npm
+- Banco de dados PostgreSQL acessível pela aplicação
 
-## Configuração do banco de dados
+## Configuração
 
-1. Crie o banco de dados na sua instância PostgreSQL e preencha as credenciais no `.env`.
-2. Execute a migration, que cria a tabela `usuarios` e o tipo enum `usuarios_role_enum`:
+Instale as dependências e crie seu arquivo de ambiente a partir do exemplo:
 
-   ```bash
-   npm run typeorm -- migration:run -d src/database/data-source.ts
-   ```
+```bash
+npm install
+```
 
-O schema do banco é controlado exclusivamente pelas migrations (o `synchronize` do TypeORM está desativado).
+No Windows PowerShell:
 
-## Variáveis de ambiente
+```powershell
+Copy-Item .env.example .env
+```
 
-Copie o exemplo e preencha com os seus valores:
+No macOS/Linux:
 
 ```bash
 cp .env.example .env
 ```
 
-| Variável | Descrição | Exemplo |
+Edite o `.env` com os valores do seu ambiente:
+
+| Variável | Descrição | Padrão / exemplo |
 | --- | --- | --- |
-| `PORT` | Porta da API | `3000` |
-| `DB_HOST` / `DB_PORT` | Host e porta do PostgreSQL | `localhost` / `5432` |
-| `DB_USER` / `DB_PASSWORD` | Credenciais do banco | — |
-| `DB_DATABASE` | Nome do banco | `med-clinic-db` |
-| `DB_SSL` | Usa SSL na conexão | `true` |
-| `JWT_SECRET` | Chave secreta do token JWT | — |
-| `JWT_EXPIRES_IN` | Tempo de expiração do token | `1d` |
+| `PORT` | Porta HTTP da API | `3000` |
+| `DATABASE_URL` | URL de conexão PostgreSQL | `postgresql://usuario:senha@host:5432/banco?sslmode=require` |
+| `JWT_SECRET` | Segredo usado para assinar tokens; mantenha fora do Git | Defina uma chave aleatória e segura |
+| `JWT_EXPIRES_IN` | Validade do token JWT | `1d` |
+| `CORS_ORIGINS` | Origens web permitidas, separadas por vírgula | `http://localhost:5173` |
+| `TRUST_PROXY_HOPS` | Quantidade de proxies confiáveis à frente da API | `0` |
+| `LOG_LEVEL` | Nível mínimo de log (`error`, `warn`, `info`, `http` ou `debug`) | `info` |
+| `RATE_LIMIT_WINDOW_MS` | Janela do limite global em milissegundos | `900000` (15 minutos) |
+| `RATE_LIMIT_MAX` | Máximo de requisições globais por IP na janela | `100` |
+| `AUTH_RATE_LIMIT_WINDOW_MS` | Janela do limite das rotas de autenticação | `900000` (15 minutos) |
+| `AUTH_RATE_LIMIT_MAX` | Máximo de tentativas por IP em login e cadastro | `5` |
+| `ADMIN_NAME` | Nome do administrador inicial criado pelo seed | `Administrador inicial` |
+| `ADMIN_EMAIL` | E-mail do administrador inicial | `admin@example.com` |
+| `ADMIN_PASSWORD` | Senha do administrador inicial (6 a 72 caracteres) | Configure uma senha segura |
 
-## Instalação e execução
+`DATABASE_URL` deve conter a URL fornecida pelo seu provedor PostgreSQL. O DataSource está configurado para conexão SSL e com `synchronize` desativado: a estrutura do banco é controlada pelas migrations.
 
-1. Instale as dependências:
+O arquivo `.env` não deve ser versionado. Nunca reutilize os valores de exemplo de JWT ou de senha em produção.
 
-   ```bash
-   npm install
-   ```
+## Banco de dados e migrations
 
-2. Configure o `.env` (item anterior).
-3. Execute a migration de criação do banco.
-4. Inicie a aplicação:
+Com o `.env` apontando para um banco PostgreSQL vazio, execute todas as migrations:
 
-   ```bash
-   npm run dev   # desenvolvimento (com reload)
-   npm run build # compilar para produção
-   npm start     # executar a build
-   ```
-
-A API fica disponível em `http://localhost:3000` (porta configurável via `PORT`).
-
-## Arquitetura
-
-Organização em camadas (MVC), com o seguinte fluxo de requisição:
-
-```
-Cliente HTTP → Rota → Middleware (auth/RBAC) → Controller → Service → Repository (TypeORM) → PostgreSQL
+```bash
+npm run migration:run -- -d src/database/data-source.ts
 ```
 
+As migrations criam as tabelas e tipos necessários para usuários, especialidades, médicos, pacientes e consultas. Elas também registram seu histórico no banco e podem ser executadas novamente sem reaplicar as migrations já registradas.
+
+Para reverter a migration mais recente:
+
+```bash
+npm run migration:revert -- -d src/database/data-source.ts
 ```
-MedClinica-API/
-└── src/
-    ├── server.ts              # Ponto de entrada; registra rotas e middlewares
-    ├── routes/                # Endpoints da API (auth, users, admin)
-    ├── controllers/           # Tratam requisição/resposta e delegam aos services
-    ├── services/              # Regras de negócio e validações
-    ├── repositories/          # Comunicação com o banco via TypeORM
-    ├── entities/              # Entidades (User)
-    ├── dtos/                  # Data Transfer Objects (validação de entrada)
-    ├── middlewares/           # authMiddleware, requireRole (RBAC), errorHandler, notFound
-    ├── database/              # DataSource e migrations
-    ├── utils/                 # Funções auxiliares (bcrypt, jwt, validateDto)
-    └── types/                 # Tipos globais do Express (req.user)
+
+## Criar o administrador inicial
+
+Configure `ADMIN_NAME`, `ADMIN_EMAIL` e `ADMIN_PASSWORD` no `.env`, depois execute:
+
+```bash
+npm run seed:admin
 ```
+
+O seed cria o administrador com senha em hash e pode ser executado novamente: se o e-mail já pertencer a um administrador, não cria duplicata. Se esse e-mail pertencer a um usuário que não seja administrador, o seed informa o conflito.
+
+**Credenciais locais de exemplo:** use `admin@example.com` e `ChangeMe123!` somente se você configurar esses mesmos valores em `ADMIN_EMAIL` e `ADMIN_PASSWORD` no `.env` antes de executar o seed. Essas credenciais são apenas para desenvolvimento e devem ser substituídas em qualquer ambiente compartilhado ou de produção.
+
+## Executar a API
+
+Modo de desenvolvimento com recarga automática:
+
+```bash
+npm run dev
+```
+
+Build de produção e inicialização:
+
+```bash
+npm run build
+npm start
+```
+
+A API fica disponível em `http://localhost:3000` por padrão; a porta pode ser alterada com `PORT`.
+
+Fluxo inicial recomendado:
+
+1. Configure o `.env` e execute as migrations.
+2. Execute `npm run seed:admin` para criar o administrador inicial.
+3. Inicie a API com `npm run dev`.
+4. Acesse o Swagger, autentique-se e cadastre os dados da clínica.
+
+## Documentação e autenticação
+
+- Swagger UI: `http://localhost:3000/api-docs`
+- Especificação OpenAPI em JSON: `http://localhost:3000/api-docs.json`
+
+As rotas de negócio exigem JWT, exceto cadastro e login. No Swagger, use `POST /auth/login` para obter o token e informe-o em **Authorize**; depois, teste as operações protegidas.
+
+O cadastro público (`POST /auth/register`) cria somente usuários `ATENDENTE`; o perfil é definido pelo servidor e o campo `role` não é aceito. Use o seed para criar o administrador inicial.
 
 ## Endpoints
 
-| Método | Rota | Descrição | Acesso |
-|---|---|---|---|
-| `POST` | `/auth/register` | Cadastra um novo usuário | Público |
-| `POST` | `/auth/login` | Autentica e retorna o token JWT | Público |
-| `GET` | `/users/me` | Dados do usuário autenticado | Autenticado |
-| `GET` | `/admin/ping` | Verificação de autorização (ADMIN) | Autenticado + ADMIN |
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| `POST` | `/auth/register` | Público; cria `ATENDENTE` por padrão |
+| `POST` | `/auth/login` | Público |
+| `GET` | `/users/me` | Usuário autenticado |
+| `GET` | `/admin/ping` | `ADMIN` |
+| `GET` | `/especialidades`, `/especialidades/:id` | `ADMIN`, `ATENDENTE` |
+| `POST`, `PUT`, `DELETE` | `/especialidades`, `/especialidades/:id` | `ADMIN` |
+| `GET` | `/medicos`, `/medicos/:id` | `ADMIN`, `ATENDENTE` |
+| `POST`, `PUT`, `DELETE` | `/medicos`, `/medicos/:id` | `ADMIN` |
+| `GET` | `/pacientes`, `/pacientes/:id` | `ADMIN`, `ATENDENTE` |
+| `POST`, `PUT` | `/pacientes`, `/pacientes/:id` | `ADMIN`, `ATENDENTE` |
+| `DELETE` | `/pacientes/:id` | `ADMIN` |
+| `GET` | `/consultas`, `/consultas/:id` | `ADMIN`, `ATENDENTE` |
+| `POST` | `/consultas` | `ADMIN`, `ATENDENTE` |
+| `PATCH` | `/consultas/:id/atendimento` | `ADMIN`, `ATENDENTE` |
+| `PATCH` | `/consultas/:id/cancelamento` | `ADMIN`, `ATENDENTE` |
+| `GET` | `/relatorios/consultas-por-status` | `ADMIN` |
+| `GET` | `/relatorios/consultas-por-medico` | `ADMIN` |
+| `GET` | `/relatorios/medicos-por-especialidade` | `ADMIN` |
+| `GET` | `/relatorios/pacientes-com-consultas-agendadas` | `ADMIN` |
 
-### POST /auth/register
+As listagens aceitam `page` e `limit`, com tamanho máximo de página 100. Os filtros disponíveis incluem especialidades por nome, médicos por nome/especialidade, pacientes por nome e consultas por intervalo de datas, status, médico e paciente. Consulte os parâmetros e schemas completos no Swagger.
 
-`POST http://localhost:3000/auth/register`
+Respostas de erro usam JSON. Os principais status são `400` (dados inválidos), `401` (não autenticado), `403` (sem permissão), `404` (recurso inexistente), `409` (conflito), `429` (limite excedido) e `500` (falha inesperada).
 
-```json
-{
-  "name": "João Silva",
-  "email": "joao@exemplo.com",
-  "password": "senha123"
-}
+## Testes
+
+Os testes unitários usam mocks nos repositórios e não precisam de conexão com o banco:
+
+```bash
+npm test
 ```
 
-- `role` é opcional (padrão: `ATENDENTE`); para criar um administrador: `"role": "ADMIN"`.
-- **201** → usuário cadastrado (sem a senha). **400** → validação. **409** → e-mail já cadastrado.
+Para executar com relatório de cobertura:
 
-### POST /auth/login
-
-`POST http://localhost:3000/auth/login`
-
-```json
-{
-  "email": "joao@exemplo.com",
-  "password": "senha123"
-}
+```bash
+npm run test:coverage
 ```
 
-- **200** → `{ "token", "id", "role" }` — token JWT com identificador e perfil, com expiração definida em `JWT_EXPIRES_IN`.
-- **400** → validação. **401** → `Invalid credentials.`
+O relatório HTML é gerado em `coverage/lcov-report/index.html`; a pasta `coverage/` não é versionada.
 
-### GET /users/me
+## Logs e segurança
 
-`GET http://localhost:3000/users/me` — header `Authorization: Bearer <token>`
+O Winston registra eventos e requisições em `logs/combined.log` e erros em `logs/error.log`, além da saída do console. A pasta `logs/` não deve ser versionada. Senhas são armazenadas em hash, e tokens JWT têm validade configurável. O rate limiter global e o específico de autenticação retornam `429` em JSON e registram o evento de limite excedido.
 
-- **200** → dados do usuário autenticado (sem a senha). **401** → token ausente/inválido/expirado. **404** → usuário não encontrado.
+Configure explicitamente `CORS_ORIGINS` com as origens permitidas para o ambiente. Origens não autorizadas são bloqueadas; não use `*` como configuração final.
 
-### GET /admin/ping
+## Arquitetura
 
-`GET http://localhost:3000/admin/ping` — header `Authorization: Bearer <token>`
+O projeto separa responsabilidades em camadas:
 
-- **200** → `{ "message": "pong" }`. **401** → não autenticado. **403** → `Access denied.` (perfil sem permissão).
+```text
+src/
+├── config/        # Logger e especificação OpenAPI
+├── controllers/   # Entrada HTTP e respostas
+├── database/      # DataSource, migrations e seed
+├── dtos/          # Contratos e validação de entrada
+├── entities/      # User, Specialty, Doctor, Patient e Appointment
+├── middlewares/   # Autenticação, RBAC, CORS, limites, logs e erros
+├── repositories/  # Persistência via TypeORM
+├── routes/        # Endpoints REST
+├── services/      # Regras de negócio
+├── types/         # Tipos do Express
+└── utils/         # JWT, hash, validação e paginação
+tests/
+└── services/      # Testes unitários de services
+```
 
-## Perfis de acesso (RBAC)
+## Projeto
 
-| Perfil | Acesso |
-| --- | --- |
-| `ADMIN` | Completo — acessa também os endpoints administrativos (ex.: `/admin/ping`) |
-| `ATENDENTE` | Operacional restrito — não possui acesso administrativo |
-
-Os usuários são criados por meio do `POST /auth/register`; o perfil padrão é `ATENDENTE`, e administradores exigem `"role": "ADMIN"`.
-
-## Vídeo de apresentação
-
-Acesse o vídeo de apresentação para assistir a demonstração da API em funcionamento, incluindo cadastro, login e controle de acesso.
-
-- [Vídeo](https://www.youtube.com/watch?v=5oe9n6uNq1o)
+- [Quadro do Trello](https://trello.com/b/vCCveKwB/clinicenter-development)
+- [Repositório GitHub](https://github.com/Feh-Lipe-Dev/CliniCenter-api)
 
 ## Autor
 
-**Felipe** — Desenvolvedor
-
-- [LinkedIn](https://www.linkedin.com/in/feh-lipe-dev/)
+**Felipe Gonçalves** — [LinkedIn](https://www.linkedin.com/in/feh-lipe-dev/)

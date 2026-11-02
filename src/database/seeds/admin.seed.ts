@@ -2,6 +2,7 @@ import { isEmail } from 'class-validator'
 import { AppDataSource } from '../data-source'
 import { User, UserRole } from '../../entities/User'
 import { hashPassword } from '../../utils/bcrypt'
+import { logger } from '../../config/logger'
 
 function getAdminSeedConfig(): {
     name: string
@@ -53,7 +54,7 @@ async function seedAdmin(): Promise<void> {
                 )
             }
 
-            console.info('O administrador informado já existe; nenhuma alteração foi feita.')
+            logger.info('Initial administrator already exists')
             return
         }
 
@@ -65,7 +66,7 @@ async function seedAdmin(): Promise<void> {
         })
 
         await userRepository.save(admin)
-        console.info(`Administrador criado com sucesso: ${config.email}`)
+        logger.info('Initial administrator created')
     } finally {
         if (initialized) {
             await AppDataSource.destroy()
@@ -74,8 +75,8 @@ async function seedAdmin(): Promise<void> {
 }
 
 seedAdmin().catch((error: unknown) => {
-    const message =
-        error instanceof Error ? error.message : 'Erro inesperado ao criar administrador.'
-    console.error(`Falha no seed do administrador: ${message}`)
+    logger.error('Initial administrator seed failed', {
+        errorType: error instanceof Error ? error.constructor.name : 'UnknownError',
+    })
     process.exitCode = 1
 })

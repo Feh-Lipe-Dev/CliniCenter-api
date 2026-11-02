@@ -1,11 +1,13 @@
 {
   "name": "CliniCenter-api",
-  "version": "1.0.0",
-  "description": "CliniCenter Web - serviços de backend para o sistema de gestão de clínicas médicas e consultórios.",
+  "version": "1.1.0",
+  "description": "CliniCenter API - API REST para gerenciamento de clínicas médicas.",
   "main": "dist/server.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
     "build": "tsc",
+    "test": "jest --runInBand",
+    "test:coverage": "jest --coverage --runInBand",
     "start": "node dist/server.js",
     "typeorm": "ts-node ./node_modules/typeorm/cli.js",
     "migration:generate": "npm run typeorm -- migration:generate",
@@ -22,16 +24,23 @@
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.2",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.0",
     "reflect-metadata": "^0.2.2",
-    "typeorm": "^1.1.1"
+    "swagger-ui-express": "^5.0.1",
+    "typeorm": "^1.1.1",
+    "winston": "^3.19.0"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/jest": "^30.0.0",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^24.13.3",
+    "jest": "^30.5.2",
+    "ts-jest": "^29.4.15",
+    "@types/swagger-ui-express": "^4.1.8",
     "ts-node": "^10.9.2",
     "ts-node-dev": "^2.0.0",
     "typescript": "^6.0.3"
