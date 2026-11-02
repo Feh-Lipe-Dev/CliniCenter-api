@@ -6,6 +6,7 @@ import { userRepository } from '../repositories/UserRepository'
 import { comparePassword, hashPassword } from '../utils/bcrypt'
 import { generateToken } from '../utils/jwt'
 import { validateDto } from '../utils/validateDto'
+import { logger } from '../config/logger'
 
 type RegisterUserPayload = Record<string, unknown>
 
@@ -17,45 +18,105 @@ export interface LoginResponse {
 
 export class AuthService {
     async registerUser(payload: RegisterUserPayload): Promise<User> {
-        const dto = await validateDto(RegisterUserDTO, payload)
+        try {
+            const dto = await validateDto(RegisterUserDTO, payload)
 
-        const existingEmail = await userRepository.findOneBy({ email: dto.email })
+            if (Object.prototype.hasOwnProperty.call(payload, 'role')) {
+                throw new ApiError(
+                    400,
+                    'O perfil do usuário é definido automaticamente como ATENDENTE.'
+                )
+            }
 
-        if (existingEmail) {
-            throw new ApiError(409, 'Email já cadastrado.')
+            const existingEmail = await userRepository.findOneBy({
+                email: dto.email,
+            })
+
+            if (existingEmail) {
+                throw new ApiError(409, 'Email já cadastrado.')
+            }
+
+            const passwordHash = await hashPassword(dto.password)
+            const user = userRepository.create({
+                name: dto.name,
+                email: dto.email,
+                password: passwordHash,
+                role: UserRole.ATENDENTE,
+            })
+
+            const savedUser = await userRepository.save(user)
+            logger.info('User registration succeeded', {
+                event: 'auth.register',
+                outcome: 'success',
+            })
+            return savedUser
+        } catch (error) {
+            if (error instanceof ApiError && error.statusCode < 500) {
+                logger.warn('User registration failed', {
+                    event: 'auth.register',
+                    outcome: 'failure',
+                    statusCode: error.statusCode,
+                })
+            } else {
+                logger.error('User registration failed due to a system error', {
+                    event: 'auth.register',
+                    errorType:
+                        error instanceof Error
+                            ? error.constructor.name
+                            : 'UnknownError',
+                })
+            }
+
+            throw error
         }
-
-        const passwordHash = await hashPassword(dto.password)
-
-        const user = userRepository.create({
-            name: dto.name,
-            email: dto.email,
-            password: passwordHash,
-            role: dto.role ?? UserRole.ATENDENTE,
-        })
-
-        return userRepository.save(user)
     }
 
     async login(payload: RegisterUserPayload): Promise<LoginResponse> {
-        const dto = await validateDto(LoginDTO, payload)
+        try {
+            const dto = await validateDto(LoginDTO, payload)
+            const user = await userRepository.findOneBy({ email: dto.email })
 
-        const user = await userRepository.findOneBy({ email: dto.email })
+            if (!user) {
+                throw new ApiError(401, 'Credenciais inválidas.')
+            }
 
-        if (!user) {
-            throw new ApiError(401, 'Credenciais inválidas.')
-        }
+            const validPassword = await comparePassword(
+                dto.password,
+                user.password
+            )
 
-        const validPassword = await comparePassword(dto.password, user.password)
+            if (!validPassword) {
+                throw new ApiError(401, 'Credenciais inválidas.')
+            }
 
-        if (!validPassword) {
-            throw new ApiError(401, 'Credenciais inválidas.')
-        }
+            const result = {
+                token: generateToken({ id: user.id, role: user.role }),
+                id: user.id,
+                role: user.role,
+            }
+            logger.info('User login succeeded', {
+                event: 'auth.login',
+                outcome: 'success',
+            })
+            return result
+        } catch (error) {
+            if (error instanceof ApiError && error.statusCode < 500) {
+                logger.warn('User login failed', {
+                    event: 'auth.login',
+                    outcome: 'failure',
+                    statusCode: error.statusCode,
+                })
+            } else {
+                logger.error('User login failed due to a system error', {
+                    event: 'auth.login',
+                    errorType:
+                        error instanceof Error
+                            ? error.constructor.name
+                            : 'UnknownError',
+                })
+            }
 
-        return {
-            token: generateToken({ id: user.id, role: user.role }),
-            id: user.id,
-            role: user.role,
+            throw error
         }
     }
 }
