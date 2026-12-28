@@ -22,6 +22,14 @@ if (!Number.isSafeInteger(trustProxyHops) || trustProxyHops < 0) {
 app.set('trust proxy', trustProxyHops)
 app.use(requestLogger)
 app.use(createCorsMiddleware())
+app.get('/health', async (_req, res) => {
+    try {
+        await AppDataSource.query('SELECT 1')
+        return res.status(200).json({ status: 'ok', database: 'connected' })
+    } catch {
+        return res.status(503).json({ status: 'error', database: 'disconnected' })
+    }
+})
 app.get('/api-docs.json', (_req, res) => res.json(openApiSpec))
 app.use(
     '/api-docs',
