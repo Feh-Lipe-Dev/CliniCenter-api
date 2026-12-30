@@ -15,6 +15,8 @@ API REST para gerenciamento de uma clínica médica. O sistema oferece autentica
 - Documentação interativa OpenAPI/Swagger.
 - Logs estruturados com Winston, proteção CORS e rate limiting.
 - Migrations TypeORM para criar e evoluir o banco PostgreSQL.
+- Imagem Docker de produção e configuração local com Docker Compose.
+- Deploy da API no Render com endpoint de health check.
 
 ## Tecnologias
 
@@ -34,6 +36,7 @@ API REST para gerenciamento de uma clínica médica. O sistema oferece autentica
 - Node.js 18 ou superior
 - npm
 - Banco de dados PostgreSQL acessível pela aplicação
+- Docker Desktop (opcional, para executar com Docker Compose)
 
 ## Configuração
 
@@ -77,6 +80,7 @@ Edite o `.env` com os valores do seu ambiente:
 `DATABASE_URL` deve conter a URL fornecida pelo seu provedor PostgreSQL. O DataSource está configurado para conexão SSL e com `synchronize` desativado: a estrutura do banco é controlada pelas migrations.
 
 O arquivo `.env` não deve ser versionado. Nunca reutilize os valores de exemplo de JWT ou de senha em produção.
+O `.dockerignore` também exclui `.env` do contexto de build da imagem. Em produção, configure variáveis e segredos no provedor de hospedagem.
 
 ## Banco de dados e migrations
 
@@ -130,14 +134,68 @@ Fluxo inicial recomendado:
 3. Inicie a API com `npm run dev`.
 4. Acesse o Swagger, autentique-se e cadastre os dados da clínica.
 
+## Executar com Docker
+
+O `Dockerfile` constrói a aplicação TypeScript e cria uma imagem de runtime com dependências de produção. O `compose.yaml` executa somente a API; a conexão PostgreSQL continua sendo feita pelo `DATABASE_URL` configurado no `.env` (por exemplo, uma instância Neon). Nenhum banco PostgreSQL local é criado pelo Compose.
+
+Com Docker Desktop em execução e o `.env` configurado:
+
+```powershell
+docker compose up --build -d
+```
+
+Verifique o estado do container e o health check:
+
+```powershell
+docker compose ps
+Invoke-RestMethod http://localhost:3000/health
+```
+
+Consulte os logs e pare o container:
+
+```powershell
+docker compose logs -f api
+docker compose down
+```
+
+O health check retorna `200` quando a API consegue consultar o banco e `503` quando a conexão não está disponível. O Docker Compose usa `/health` para acompanhar a saúde do container.
+
 ## Documentação e autenticação
 
 - Swagger UI: `http://localhost:3000/api-docs`
 - Especificação OpenAPI em JSON: `http://localhost:3000/api-docs.json`
+- Health check: `http://localhost:3000/health`
+
+### API publicada
+
+- API: [https://clinicenter-api.onrender.com](https://clinicenter-api.onrender.com)
+- Swagger UI: [https://clinicenter-api.onrender.com/api-docs](https://clinicenter-api.onrender.com/api-docs)
+- Especificação OpenAPI: [https://clinicenter-api.onrender.com/api-docs.json](https://clinicenter-api.onrender.com/api-docs.json)
+- Health check: [https://clinicenter-api.onrender.com/health](https://clinicenter-api.onrender.com/health)
 
 As rotas de negócio exigem JWT, exceto cadastro e login. No Swagger, use `POST /auth/login` para obter o token e informe-o em **Authorize**; depois, teste as operações protegidas.
 
 O cadastro público (`POST /auth/register`) cria somente usuários `ATENDENTE`; o perfil é definido pelo servidor e o campo `role` não é aceito. Use o seed para criar o administrador inicial.
+
+## Deploy no Render
+
+O serviço publicado usa o `Dockerfile` deste repositório e a branch `main`. O Render fornece a variável `PORT`; não fixe a porta de produção manualmente. O health check do serviço deve apontar para `/health`.
+
+Configure no painel do Render as variáveis de ambiente necessárias, incluindo `DATABASE_URL`, `JWT_SECRET` e `CORS_ORIGINS`. Não versione credenciais nem envie o `.env` para o repositório ou para a imagem. `CORS_ORIGINS` deve conter a origem exata do frontend publicado; atualize essa variável quando a URL do frontend estiver definida.
+
+Para aplicar migrations pendentes antes de iniciar a nova versão, configure o comando de pre-deploy abaixo quando esse recurso estiver disponível no plano:
+
+```bash
+node ./node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js
+```
+
+As migrations registradas não são reaplicadas. O seed administrativo não é executado automaticamente no deploy: rode-o apenas para inicializar um banco sem administrador e configure `ADMIN_NAME`, `ADMIN_EMAIL` e `ADMIN_PASSWORD` no ambiente antes da execução. Para um banco que já tem administrador, não é necessário criar outro seed.
+
+## Frontend
+
+O frontend é um projeto separado e pode ser publicado como um Static Site, por exemplo no Render. Configure nele a URL pública da API e, na API, inclua a origem pública do frontend em `CORS_ORIGINS`.
+
+- Repositório do frontend: [CliniCenter Web App](https://github.com/Feh-Lipe-Dev/CliniCenter-web_app)
 
 ## Endpoints
 
